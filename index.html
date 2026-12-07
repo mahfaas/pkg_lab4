@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Базовые растровые алгоритмы — Лабораторная работа 4</title>
+  <meta name="description" content="Пошаговый алгоритм, ЦДА, алгоритм Брезенхема для отрезков и окружностей: интерактивная визуализация на пиксельной сетке.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Базовые растровые алгоритмы</h1>
+    <div class="subtitle">Лабораторная работа 4 · пошаговый алгоритм · ЦДА · алгоритм Брезенхема для отрезка и окружности</div>
+  </header>
+
+  <nav id="tabs" aria-label="Разделы">
+    <button data-tab="lines" class="active">Отрезки</button>
+    <button data-tab="circles">Окружности</button>
+    <button data-tab="docs">Документация</button>
+  </nav>
+
+  <main class="work" id="workArea">
+    <aside id="sidebar">
+      <section class="panel" id="panel-lines">
+        <h2>Отрезок</h2>
+        <div class="coords">
+          <span class="pt">A</span>
+          <label>x <input type="number" id="lineAx" value="1" step="1"></label>
+          <label>y <input type="number" id="lineAy" value="2" step="1"></label>
+          <span class="pt">B</span>
+          <label>x <input type="number" id="lineBx" value="12" step="1"></label>
+          <label>y <input type="number" id="lineBy" value="9" step="1"></label>
+        </div>
+        <div class="row">
+          <button id="lineSwap" type="button">A ↔ B</button>
+          <button id="lineClear" type="button">Очистить историю</button>
+        </div>
+        <h2>Алгоритмы</h2>
+        <div id="lineAlgos" class="checks"></div>
+        <p class="hint">Можно включить несколько алгоритмов сразу — результаты накладываются разными цветами. Нажмите на свободной клетке и протяните, чтобы построить новый отрезок; концы A и B перетаскиваются.</p>
+      </section>
+
+      <section class="panel" id="panel-circles" hidden>
+        <h2>Окружность</h2>
+        <div class="coords">
+          <span class="pt">C</span>
+          <label>x <input type="number" id="circCx" value="0" step="1"></label>
+          <label>y <input type="number" id="circCy" value="0" step="1"></label>
+          <label class="wide">R <input type="number" id="circR" value="10" min="0" step="1"></label>
+        </div>
+        <p class="hint">Нажмите на клетку — она станет центром, протяните — задастся радиус. Центр C и точка (C, R) на оси x перетаскиваются.</p>
+        <p class="hint">Окружность вычисляется только в первом октанте (0 ≤ x ≤ y) и размножается на восемь симметричных точек.</p>
+      </section>
+    </aside>
+
+    <section id="workspace">
+      <div class="toolbar">
+        <button id="zoomOut" type="button" title="Уменьшить (−)">−</button>
+        <span id="zoomLabel" class="zoom-label">16 px</span>
+        <button id="zoomIn" type="button" title="Увеличить (+)">+</button>
+        <button id="zoomFit" type="button" title="Показать фигуру целиком (0)">Вписать</button>
+        <label class="check"><input type="checkbox" id="optGrid" checked> Сетка</label>
+        <label class="check"><input type="checkbox" id="optAxes" checked> Оси</label>
+        <label class="check"><input type="checkbox" id="optLabels" checked> Подписи</label>
+      </div>
+      <div class="canvas-box main"><canvas id="rasterCanvas"></canvas></div>
+      <div id="status" class="status"><span id="statusText"></span><span id="cursorInfo" class="cursor"></span></div>
+      <details class="panel trace" id="traceBox" open>
+        <summary>Пошаговые вычисления алгоритма</summary>
+        <div class="trace-controls">
+          <label>Алгоритм <select id="traceAlgo"></select></label>
+          <button id="animPlay" type="button">▶ Пошагово</button>
+          <button id="animReset" type="button">Показать всё</button>
+          <label>Скорость
+            <select id="animSpeed">
+              <option value="1">медленно</option>
+              <option value="4" selected>обычно</option>
+              <option value="12">быстро</option>
+            </select>
+          </label>
+          <input type="range" id="animSlider" min="0" max="1" value="1">
+          <span id="animLabel"></span>
+        </div>
+        <div id="traceCaption" class="trace-caption"></div>
+        <div class="trace-scroll"><table id="traceTable"></table></div>
+      </details>
+    </section>
+  </main>
+
+  <section id="docsTab" class="fulltab docs" hidden>
+    <h2>Документация</h2>
+
+    <h3>1. Как устроено приложение</h3>
+    <p>Приложение разделено на три модуля. Алгоритмы только вычисляют координаты пикселей и ничего не знают об экране; отрисовка выполняется после их работы по полученному набору пикселей. Функции рисования линий и дуг (`lineTo`, `arc`, `stroke`) не используются: каждый пиксель рисуется отдельным квадратом.</p>
+    <table class="data-table">
+      <thead><tr><th>Модуль</th><th>Файл</th><th>Ответственность</th></tr></thead>
+      <tbody>
+        <tr><td><code>RasterEngine</code></td><td><code>js/core/rasterEngine.js</code></td><td>Четыре алгоритма: пошаговый, ЦДА, Брезенхем (отрезок), Брезенхем (окружность). Каждый принимает целочисленные координаты и приёмник пикселей — объект с единственным методом <code>setPixel(x, y, intensity)</code>.</td></tr>
+        <tr><td><code>VirtualGrid</code></td><td><code>js/core/virtualGrid.js</code></td><td>Пиксельная сетка — двумерная матрица <code>Float32Array</code>; отсекает пиксели за границей, хранит максимальную интенсивность, умеет очищаться.</td></tr>
+        <tr><td><code>GridPainter</code></td><td><code>js/core/gridPainter.js</code></td><td>Отрисовка увеличенных квадратов пикселей, сетки, осей и подписей по данным <code>VirtualGrid</code>; использует только <code>fillRect</code> и <code>fillText</code>.</td></tr>
+        <tr><td><code>trace</code></td><td><code>js/core/trace.js</code></td><td>Пошаговые таблицы переменных каждого алгоритма (сопроводительные вычисления).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2. Как целочисленные координаты привязаны к дискретной сетке</h3>
+    <ul>
+      <li>Целочисленная пара <i>(x, y)</i> — это <b>центр</b> пикселя. Пиксель <i>(x, y)</i> — единичный квадрат <i>[x − ½, x + ½] × [y − ½, y + ½]</i>.</li>
+      <li>Вещественная точка <i>(x*, y*)</i> идеальной линии округляется до ближайшего целого: пиксель = <i>(round(x*), round(y*))</i>. Значение 0,5 округляется вверх.</li>
+      <li>На экране клетка пикселя <i>(x, y)</i> занимает квадрат размером <i>s × s</i> (<i>s</i> — масштаб в пикселях экрана) с центром в точке <i>(ox + x·s, oy − y·s)</i>, где <i>(ox, oy)</i> — экранное положение центра пикселя <i>(0, 0)</i>. Ось <i>y</i> направлена вверх, как в математике.</li>
+      <li>Линии сетки проходят по границам пикселей (целое ± ½), а оси — через <b>центры</b> нулевой строки и нулевого столбца, поэтому пиксели <i>(x, 0)</i> и <i>(0, y)</i> лежат прямо на осях.</li>
+      <li>Рабочая сетка имеет размер 129 × 129 клеток, то есть координаты меняются от −64 до 64.</li>
+      <li>Подписи на осях стоят в центрах клеток и показывают их целочисленные координаты; шаг подписи подбирается так, чтобы подписи не накладывались при любом масштабе.</li>
+    </ul>
+
+    <h3>3. Алгоритмы</h3>
+    <h4>Пошаговый алгоритм</h4>
+    <p>Выбирается ведущая ось (X, если |Δx| ≥ |Δy|). Для <i>i</i> = 0 … |Δx| вычисляется <i>x<sub>i</sub></i> = x₁ + i·sx и <i>y<sub>i</sub></i> = y₁ + sy·round(k·i), где <i>k</i> = |Δy| / |Δx|. На каждый пиксель — одно вещественное умножение и одно округление.</p>
+    <h4>ЦДА (цифровой дифференциальный анализатор)</h4>
+    <p>Число шагов <i>n</i> = max(|Δx|, |Δy|); приращения xInc = Δx/n, yInc = Δy/n. Текущая точка (<i>x</i>, <i>y</i>) — вещественная, на каждом шаге к ней прибавляются приращения, а пиксель получается округлением: <i>(round(x), round(y))</i>. Деление выполняется дважды на весь отрезок, в цикле — только сложения и округления.</p>
+    <h4>Алгоритм Брезенхема (отрезок)</h4>
+    <p>Только целочисленная арифметика. Ведущая ось меняется на 1 за шаг; выбор осевого или диагонального шага делает переменная <i>d</i>: стартово <i>d</i> = 2Δy − Δx; при <i>d</i> &lt; 0 выполняется осевой шаг и <i>d</i> += 2Δy, иначе — диагональный шаг и <i>d</i> += 2(Δy − Δx). Все восемь октантов обрабатываются одной процедурой: знаки шагов sx, sy и выбор ведущей оси определяются по знакам и модулям Δx, Δy.</p>
+    <h4>Алгоритм Брезенхема (окружность)</h4>
+    <p>Из-за симметрии окружности достаточно вычислить дугу первого октанта (0 ≤ x ≤ y) и отображать каждую точку в восемь симметричных: (±x, ±y) и (±y, ±x). Переменная выбора <i>d</i>₀ = 1 − R; при <i>d</i> &lt; 0: <i>d</i> += 2x + 3, иначе <i>d</i> += 2(x − y) + 5 и y уменьшается на 1.</p>
+
+    <h3>4. Управление</h3>
+    <ul>
+      <li>Левая кнопка мыши — задать или переставить фигуру; концы фигуры перетаскиваются.</li>
+      <li>Колесо мыши, кнопки «+»/«−» или клавиши <kbd>+</kbd>, <kbd>−</kbd> — масштаб; «Вписать» или <kbd>0</kbd> — показать фигуру целиком.</li>
+      <li>Правая или средняя кнопка мыши, а также <kbd>Пробел</kbd> — прокрутка.</li>
+      <li>Флажки на панели инструментов включают сетку, оси и подписи.</li>
+      <li>Блок «Пошаговые вычисления» показывает таблицу переменных алгоритма; кнопка «Пошагово» воспроизводит растеризацию пиксель за пикселем.</li>
+    </ul>
+
+    <h3>5. Проверка корректности</h3>
+    <p>Команда <code>npm test</code> запускает автотесты: концы отрезков, число пикселей и 8-связность во всех октантах, отклонение не более ½ пикселя от идеальной прямой и окружности, зеркальная симметрия восьми октантов, совпадение алгоритма Брезенхема с точным целочисленным округлением, равенство таблиц шагов и пиксельных последовательностей алгоритмов, отсутствие вызовов примитивов рисования. Команда <code>npm run bench</code> измеряет время работы алгоритмов на большом наборе примитивов.</p>
+  </section>
+
+  <footer>
+    <span>Исходный код и сопроводительная документация — в репозитории проекта.</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

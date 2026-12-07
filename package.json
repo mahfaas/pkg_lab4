@@ -1,0 +1,10 @@
+{
+  "name": "raster-algorithms-lab4",
+  "private": true,
+  "type": "module",
+  "description": "Базовые растровые алгоритмы: пошаговый алгоритм, ЦДА, алгоритм Брезенхема для отрезка и окружности",
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "bench": "node tools/bench.mjs"
+  }
+}
